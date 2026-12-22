@@ -70,7 +70,7 @@ Rules:
 ## 3. Run it
 1. The writer works per campaign, so `create_campaign` first if there isn't one.
 2. `generate_campaign_sequence` with the brief and an idempotency key. If it answers `202` pending, wait `Retry-After` and retry the exact same call with the same key.
-3. Don't add spintax. `launch_campaign` adds it to the copy for free, so the same email never goes out word for word from 40 inboxes. Call `spintax_campaign_sequence` (free) only when the user asks to see the spintax before launch.
+3. Don't add spintax. `launch_campaign` adds it to the copy for free. Call `spintax_campaign_sequence` (free) only when the user asks to see the spintax before launch.
 
 ## 4. Light review before showing it
 - [ ] 3 emails: 4 variants on email 1, 2 on each follow-up. Emails 2 and 3 thread as replies (empty subject).

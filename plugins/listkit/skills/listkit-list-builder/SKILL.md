@@ -122,7 +122,7 @@ Orders check the account exclude list; campaign lead imports don't. Protect the 
 - Ask once: "Any customers, open deals or past contacts to keep off this list?"
 - Domains/LinkedIn/emails: `add_to_exclusions(action=add_entries)` (or `add_to_exclusions(action=create_list)` + `add_to_exclusions(action=import_list)` via `create_upload_link` for a CSV). Search hides mainly the company domains on the list, because emails and LinkedIn URLs aren't shown until bought.
 - For an address an order must never deliver, also pass it in `exclude_emails` (up to 1,000).
-- Before you import an older order or a CSV into a campaign, run `get_exclusions(action=check)` on the contacts and drop matches.
+- Before you import an older order or a CSV into a campaign, run `get_exclusions(action=check)` on the contacts (up to 1,000 per call) and drop matches. `add_order_contacts_to_campaign` always imports the whole order, so if anyone matches, put the contacts you keep in `add_leads_to_campaign`, then `import_leads_csv`.
 
 ### 8. Estimate and order
 - Search counts people; orders deliver verified emails, so delivered is lower than the search count. Before ordering, say "search shows 4,100 people; expect about [expected_delivered low to high] verified emails" (fall back to `estimated_pool` if the range is missing). If a preview says you already bought them all but `estimate_order` shows a pool, trust the estimate.
