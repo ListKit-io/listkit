@@ -27,7 +27,7 @@ Classify where they are:
 | D. Ready, nothing live | inboxes READY (`inboxes.ready` above 0), 0 active campaigns | Skip any welcome tour. Go straight to the Step 3 questions, build and launch now |
 | E. Has a real draft or paused campaign | Draft/Paused with leads or a saved sequence | Find what's missing (leads? sequence? senders? signatures?) and finish it. Ignore empty drafts, and never resume a draft the user didn't name. |
 | F. Launched, but quiet | Active campaign, nothing sent in 4+ weekdays | Run the "why isn't it sending" checklist in **listkit-sending-health** before anything else |
-| G. Unconfirmed domain order | `domains.latest_order.status` `draft` | They drafted a branded order and didn't confirm it. Offer to finish that order: tell them its `domain_count` and the day they drafted it (`created_at`), confirm, then `confirm_domain_order` with its `id`. Don't start a new order |
+| G. Unconfirmed domain order | `domains.latest_order.status` `draft` | They drafted a branded order and didn't confirm it. Offer to finish that order: tell them its `domain_count` and the day they drafted it (`created_at`). On their yes, call `confirm_domain_order` with its `id`: ListKit asks for the approval itself, so don't ask twice. Don't start a new order |
 | H. Failed domain order | `domains.latest_order.status` `failed` | Read `get_domains(action=orders)` one time for that order's `failure_kind` and `can_retry`, and tell them what happened (below) |
 
 Which state wins:
@@ -65,8 +65,8 @@ Tell them in one sentence where they are and the date they can send. Example: "Y
 - If `can_fulfill` is false: don't apologize and don't promise inboxes from anywhere else. "Pre-warmed is out of stock right now. With branded domains you'll send your first email on [date] and hit full volume around [date]. Let's build the campaign now so it starts that morning."
 - If they bought pre-warmed and ask why checkout said "14-day warmup begins": that line doesn't apply to pre-warmed domains. Give their real dates.
 - Let them choose.
-- Pre-warmed: `get_domains(action=prewarmed_pick)` then ask for 1 to 2 sender personas (first + last name, real person who'll reply) and a redirect URL (their website). Confirm, then `claim_prewarmed_domains` with an idempotency key.
-- Branded: `get_domains(action=search_new)` on their brand word, pick names, `draft_domain_order` (each domain listed by exactly 2 senders with different usernames, Google provider), confirm, `confirm_domain_order`.
+- Pre-warmed: `get_domains(action=prewarmed_pick)` then ask for 1 to 2 sender personas (first + last name, real person who'll reply) and a redirect URL (their website). Then `claim_prewarmed_domains` with an idempotency key: ListKit asks for the approval itself, so don't ask first.
+- Branded: `get_domains(action=search_new)` on their brand word, pick names, `draft_domain_order` (each domain listed by exactly 2 senders with different usernames, Google provider), then `confirm_domain_order`, which asks for the approval itself.
 - Don't wait for infra to finish. Move on and build the campaign now.
 
 ## Step 3. The 5-question ICP interview
@@ -105,7 +105,7 @@ Before spending anything on copy or launch, show the whole plan in one block, th
 ```
 Campaign: Dental owners US - Implant ads - Oct 15
 List: 2,000 verified leads (ordered, ~2,000 credits)
-Copy: ListKit AI Script Writer + spintax (200 credits), brief:
+Copy: ListKit AI Script Writer (100 credits), brief:
   Offer: ... / Audience: ... / Ask: ...
 Import: the 2,000 ordered leads into this campaign when the order completes
 Sending: all 40 ready inboxes attached, signatures set where missing,
@@ -117,7 +117,7 @@ Stick to the plan: anything not in the block, or costing more, is a new decision
 ## Step 6. Write the sequence (hand the method to listkit-cold-email-copywriter)
 
 1. `create_campaign` named `[ICP] - [Offer] - [Mon DD]`. If it answers with an error, check `list_campaigns` before retrying: the campaign may have been created anyway, and a retry makes a duplicate.
-2. Brief and run ListKit's AI Script Writer (`generate_campaign_sequence`) with the offer, audience and easy-yes CTA from the interview, then `spintax_campaign_sequence`.
+2. Brief and run ListKit's AI Script Writer (`generate_campaign_sequence`) with the offer, audience and easy-yes CTA from the interview. Don't add spintax: the launch adds it for free.
 3. Review it against the copywriter checklist, show it, apply their small edits once, move on. Perfect copy on day 1 is decorating a house that doesn't exist yet. Volume and testing find the winner.
 4. `save_campaign_sequence`: 3 steps, delays 0 / 3 / 4 days, follow-ups with empty subject so they thread. Then `get_campaign_sequence` to confirm it saved complete (copywriter §5).
 
@@ -128,7 +128,7 @@ Add the leads first, then one `launch_campaign` call attaches the senders, saves
 1. Add leads once the order completes: poll `get_order`, then `add_order_contacts_to_campaign` (`order_ids`, `campaign_ids`), then `get_leads(action=import_status)` until done (the `file_id` is in the import answer's `imports`). Read `statistics` (`upload_count` added, `duplicate_count`, `block_count`, `bounce_count`). If added is under 80% of what you sent, say so in one line ("1,240 of 2,000 went in: 760 were duplicates or on the block list"). Don't call the campaign ready until 1,000+ were added, and don't launch it before that: fill it first. People who are already leads in the user's OTHER campaigns go in by default (`ignore_duplicate_leads_in_other_campaign: false`). `true` LEAVES OUT every contact that is already a lead in another campaign: set it only if the user asks to keep those people out, and ask before you re-import with it. Never set `ignore_global_block_list` or `ignore_community_bounce_list` to true unless the user asks.
 2. Senders: `senders: "all_ready"` attaches EVERY sending-ready inbox on the account (warmed up and connected, from at most 5 pages of 100 inboxes, so up to 500 inboxes). That's the default for every campaign, so it can use the account's full capacity. Only use fewer if the user explicitly asks to split inboxes between campaigns or clients: then pass those inboxes' ids from `list_mailboxes`. If the inboxes are still warming (state C), `"all_ready"` finds none and refuses. Then pass the ids of the warming inboxes from `list_mailboxes` that are connected and whose signature names their sender, and use `get_account_health` for the date they are ready. If the account has no inboxes yet (state B), finish everything else and launch once the inboxes exist (offer a one-time scheduled task for that date).
 3. Schedule: `time_zone` = the prospects' IANA zone (e.g. `America/New_York`), `days_of_week` [1,2,3,4,5] (0 = Sunday), `start_hour` "08:00", `end_hour` "17:00", `schedule_start_time` as a full ISO 8601 datetime (e.g. `2026-10-22T08:00:00-04:00`), never a bare date. Start = now if inboxes are ready, else the warmup end date.
-4. Signatures (blocking): every attached inbox needs a signature that matches its sender. Step 1's `inboxes.without_signature` and `inboxes.signature_name_mismatch` count the empty and mismatched ones. To see which inboxes they are, and to catch a wrong one (a test signature, a different name), read `signature` with `list_mailboxes` (`limit: 100`, follow `next_cursor`). If any are empty or wrong, set one with `update_mailboxes(action=signature)` (confirm, under 350 characters, name + title + company). Don't launch with blank signatures.
+4. Signatures (blocking): every attached inbox needs a signature that matches its sender. Step 1's `inboxes.without_signature` and `inboxes.signature_name_mismatch` count the empty and mismatched ones. To see which inboxes they are, and to catch a wrong one (a test signature, a different name), read `signature` with `list_mailboxes` (`limit: 100`, follow `next_cursor`). If any are empty or wrong, set one with `update_mailboxes(action=signature)` (under 350 characters, name + title + company). Don't launch with blank signatures.
 5. Launch: `launch_campaign` with `id`, `senders: "all_ready"`, `schedule` and a new `idempotency_key` (e.g. `launch-2026-10-22-dental-us`), without `order_ids` (the leads are in from item 1). If the Step 5 plan set a credit limit for START, pass it as `max_credits`: the tool does not START above it. Start the campaign yourself: the user asked for it. Don't leave it in Draft for them to click.
    - Before it runs, the tool checks the senders. If a sender has a blank signature, it refuses and names those inboxes. Tell the user what the refusal says (which inboxes have no signature), set a signature on each as in item 4, then call `launch_campaign` again.
    - Its answer says how many inboxes `"all_ready"` takes (check that against `inboxes.ready` from Step 1) and which it leaves out because their signature names someone other than the sender. Tell the user which were left out, and fix their signatures if the user wants them on the campaign.

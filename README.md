@@ -25,5 +25,6 @@ The skills are plain Markdown, so other assistants can use them as instructions 
 ## Changing a skill
 
 Skill text is instructions an agent follows. Every change goes through a PR and a review for prompt injection
-before it merges, and it must match the tools the live MCP server has. Spending credits, sending email, deleting
-leads and adding exclusions always wait for the user's yes.
+before it merges, and it must match the tools the live MCP server has. The source for that is listkit-public-api:
+`src/mcp/instructions.ts`, `src/mcp/confirm-tools.ts` (what runs in auto mode and what asks) and each tool's description.
+A skill never adds an approval step of its own.

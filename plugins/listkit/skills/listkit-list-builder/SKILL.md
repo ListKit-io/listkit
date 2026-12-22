@@ -28,8 +28,9 @@ Only use filters the user asked for or agreed to. Never add a size band, title e
 - Don't add `seniority_level` next to job titles. Pick one approach.
 
 ### 3. Company match (one method per list; see §3c to run several lists)
-- **Clear industry** (insurance, software, construction): `find_filter_values` field `industry`. In SEARCH, add `suggest_keyword_cluster` phrases too: a company then matches the industry OR any phrase. In ORDERS it's the opposite: industry plus keywords means a company must match BOTH, which shrinks the pool. So order on the industry alone (the order engine adds its own keyword cluster) and treat `estimate_order` as the truth.
-- **Niche with no clean industry** (cold email agencies, Shopify supplement brands, fractional CFOs): keywords only, built with **listkit-keyword-clusters** (core terms first, the full 150 to 250 term cluster when you need reach). Propose `keywords.exclude` for look-alikes (e.g. "staffing" when they want marketing agencies).
+- **A kind of company** (insurance, HVAC contractors, cold email agencies): start with `suggest_keyword_cluster` and search on keywords only. An industry value can find far fewer companies.
+- **Industry:** only when the user asks for an industry filter, with `find_filter_values` field `industry`, on its own. In search and in orders, industry plus keywords means a company must match BOTH, which shrinks the pool. Treat `estimate_order` as the truth.
+- Build the keywords with **listkit-keyword-clusters** (core terms first, the full 150 to 250 term cluster when you need reach). Propose `keywords.exclude` for look-alikes (e.g. "staffing" when they want marketing agencies).
 - `technology` (e.g. Shopify, Klaviyo, HubSpot) is a great tightener for ecom and SaaS ICPs.
 - `topics` (intent) cuts the audience hard and is US-only. Use it as its own list (§3c), never stacked on another method.
 
@@ -49,7 +50,7 @@ Running out of audience is the #1 reason customers churn. One search never finds
 | Local businesses (contractors, clinics, restaurants, salons) | SIC codes (O), city/state slices (M), industry (B), owner titles |
 | Niche services and agencies | Keyword cluster (A), multi-thread titles (F), SIC codes (O) |
 | SaaS and ecom | Technology (D), keyword cluster (A), revenue bands (K) |
-| Clear traditional industry (insurance, construction, manufacturing) | Industry (B), SIC codes (O), size or revenue bands (G, K) |
+| Traditional industry (insurance, construction, manufacturing) | Keyword cluster (A), SIC codes (O), size or revenue bands (G, K) |
 | Selling to a function (heads of sales, marketing leaders) | Seniority + department (J), title clusters (F), then company routes |
 | Timing-sensitive offers (hiring, funding, buying signals) | Intent (E), as its own campaign |
 Always turn on every keyword type the search offers: company keywords should match name, description, industry tags and SEO terms, and people keywords should match title and profile. If a search tool exposes keyword-type settings, select all of them.
@@ -59,7 +60,7 @@ Routes (run the ones that fit, each with its own count and sample):
 | Route | What it finds | Note |
 |---|---|---|
 | A. Keyword cluster | Companies that describe themselves this way, whatever industry they're filed under | Usually the biggest orderable pool. Take it to 150 to 250 terms (**listkit-keyword-clusters**) before you call the TAM: a 40-term cluster leaves reach on the table |
-| B. Industry | Companies filed under the clean industry | Order on industry alone (the engine adds its own cluster) |
+| B. Industry | Companies filed under the clean industry | Only when the user asks for an industry. Order on industry alone (the engine adds its own cluster) |
 | D. Technology | Companies running a tool that signals the ICP (Shopify, HubSpot, Klaviyo) | Great for big platforms (ecom, SaaS). Detection of niche tools is sparse (a few hundred companies), so check the count before relying on it |
 | E. Intent (`topics`) | Companies researching the problem right now | US only; smaller, hotter list, worth its own angle |
 | F. Multi-thread titles | More people at the same companies: ops, delivery, marketing, partnerships, not just the founder | Often +20 to 50% with zero dilution. Pitch each role on the pain it owns |
@@ -117,10 +118,11 @@ Total reachable: ~12k on the core pitch, ~36k with the adjacent ICP
 Precision beats raw numbers, but a list too small to test teaches nothing.
 
 ### 7. Exclusions BEFORE ordering
-The account exclude list does not yet apply to orders. Protect the user:
+Orders check the account exclude list; campaign lead imports don't. Protect the user:
 - Ask once: "Any customers, open deals or past contacts to keep off this list?"
-- Domains/LinkedIn/emails: `add_to_exclusions(action=add_entries)` (or `add_to_exclusions(action=create_list)` + `add_to_exclusions(action=import_list)` via `create_upload_link` for a CSV). This filters search results.
-- For orders, pass up to 1,000 emails in `exclude_emails`. For bigger lists, run `get_exclusions(action=check)` on delivered contacts before importing them to a campaign and drop matches.
+- Domains/LinkedIn/emails: `add_to_exclusions(action=add_entries)` (or `add_to_exclusions(action=create_list)` + `add_to_exclusions(action=import_list)` via `create_upload_link` for a CSV). Search hides mainly the company domains on the list, because emails and LinkedIn URLs aren't shown until bought.
+- For an address an order must never deliver, also pass it in `exclude_emails` (up to 1,000).
+- Before you import an older order or a CSV into a campaign, run `get_exclusions(action=check)` on the contacts and drop matches.
 
 ### 8. Estimate and order
 - Search counts people; orders deliver verified emails, so delivered is lower than the search count. Before ordering, say "search shows 4,100 people; expect about [expected_delivered low to high] verified emails" (fall back to `estimated_pool` if the range is missing). If a preview says you already bought them all but `estimate_order` shows a pool, trust the estimate.

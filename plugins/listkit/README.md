@@ -4,7 +4,7 @@ Run your cold email on ListKit from a conversation with Claude.
 
 ## Use it
 
-Connect your ListKit account from the plugin's Connectors tab, then tell Claude what you sell and who you sell to. Claude reads your website and account, builds lead lists that cover your whole market, writes your campaign with ListKit's AI Script Writer, launches it on all your inboxes, drafts replies for you to approve, and runs a weekly check so your campaigns never run out of leads. Claude asks for your yes before anything that spends credits, sends email or can't be undone.
+Connect your ListKit account from the plugin's Connectors tab, then tell Claude what you sell and who you sell to. Claude reads your website and account, builds lead lists that cover your whole market, writes your campaign with ListKit's AI Script Writer, launches it on all your inboxes, answers replies, and runs a weekly check so your campaigns never run out of leads. ListKit runs in auto mode: what you ask for runs right away, and only a few risky actions, such as forwards to a new address and domain buys, ask first. You can turn auto mode off in ListKit.
 
 Try: "Launch my first campaign", "Build me a list of 5,000 dental practice owners", "Is my campaign working?", "Check my inbox".
 
