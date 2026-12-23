@@ -1,6 +1,6 @@
 ---
 name: listkit-cold-email-copywriter
-description: Produces ListKit campaign copy by briefing ListKit's in-app AI Script Writer through the ListKit MCP, turning the user's answers in chat into the writer's inputs, running the writer and spintax tools, reviewing the result and saving it as the campaign sequence. Use whenever the user wants campaign copy, a sequence, subject lines, variants, spintax, a rewrite, a new angle, or asks why their emails aren't getting replies.
+description: Produces ListKit campaign copy by briefing ListKit's in-app AI Script Writer through the ListKit MCP, turning the user's answers in chat into the writer's inputs, running the writer, reviewing the result and saving it as the campaign sequence. Use whenever the user wants campaign copy, a sequence, subject lines, variants, spintax, a rewrite, a new angle, or asks why their emails aren't getting replies.
 ---
 
 # Cold Email Copywriter (powered by ListKit's AI Script Writer)
@@ -8,13 +8,13 @@ description: Produces ListKit campaign copy by briefing ListKit's in-app AI Scri
 All campaign copy comes from ListKit's AI Script Writer (`generate_campaign_sequence`). Your job is not to write the emails yourself. Your job is to:
 1. get the writer's inputs out of the user,
 2. pack them into the writer brief,
-3. run the writer and spintax,
+3. run the writer,
 4. do a light review,
 5. save it as the campaign sequence and check it saved.
 
 The writer is only as good as the brief. Its output usually gets to third base on its own; your review brings it home with one or two small edits, not a rewrite.
 
-Follow **listkit-operator** spend rules. The writer and spintax tools cost 100 credits each, only on success. Include that cost in the campaign plan you show the user.
+Follow **listkit-operator** spend rules. The writer costs 100 credits, only on success. Include that cost in the campaign plan you show the user.
 
 ## 1. Get the inputs (from the business profile first, then ask only for what's missing, in one message)
 The in-app writer was built around these inputs. Most important first:
@@ -70,8 +70,7 @@ Rules:
 ## 3. Run it
 1. The writer works per campaign, so `create_campaign` first if there isn't one.
 2. `generate_campaign_sequence` with the brief and an idempotency key. If it answers `202` pending, wait `Retry-After` and retry the exact same call with the same key.
-3. `spintax_campaign_sequence` once, on the writer's output (new idempotency key). Never run spintax on a spintax result. Spintax is not optional: the same exact email going out from 40 inboxes every day gets blocked before it leaves the sender. That's the #1 cause of sender bounce ListKit sees.
-4. If spintax only varied one line (often just the CTA), don't run it again for another 100 credits. Save it and tell the user it's live with lighter variation. The 4 variants on email 1 still protect deliverability.
+3. Don't add spintax. `launch_campaign` adds it to the copy for free. Call `spintax_campaign_sequence` (free) only when the user asks to see the spintax before launch.
 
 ## 4. Light review before showing it
 - [ ] 3 emails: 4 variants on email 1, 2 on each follow-up. Emails 2 and 3 thread as replies (empty subject).
@@ -81,14 +80,13 @@ Rules:
 - [ ] No links, images, HTML or attachments in any email, and a plain-text signature.
 - [ ] No "$X per lead" pricing (Google has blocked it before it left the inbox), "100%", "risk-free", "act now", ALL CAPS or "!!". A guarantee is fine only as the user's own offer, never a generic "guaranteed results".
 - [ ] No numbers, clients or results the user didn't give you.
-- [ ] Every spintax option reads as a full, grammatical sentence. Cut any option that breaks one.
-- [ ] Merge variables (first name, company) are intact and not inside a spintax option.
+- [ ] Merge variables (first name, company) are intact.
 - [ ] Email 1's subject reads like a person wrote it (short, lowercase is fine, e.g. "quick question {{first_name}}" or "{{company_name}} x [their business]"). No urgency, hype, or "RE:" / "FW:" / "FWD:" (fake reply prefixes, and the save fails with a generic error).
 - [ ] Ends with a P.S. like "If this isn't a fit, just reply no thanks." (replies, even no's, help deliverability; no unsubscribe link)
 
 Editing:
 - Hand-edit up to one line per variant: a number, a run-on sentence, a wrong noun. Tell the user what you changed in one line.
-- Re-run the writer only for a wrong offer, audience or CTA. Each re-run is 100 credits, or 200 with spintax.
+- Re-run the writer only for a wrong offer, audience or CTA. Each re-run is 100 credits.
 - "Launch it as is" is often the right call. Perfect copy on day 1 is decorating a house that doesn't exist yet.
 
 How the writer fails, and the fix:
@@ -104,9 +102,9 @@ How the writer fails, and the fix:
 ## 5. Show it and save it
 - Show email 1 variants in full, emails 2 and 3 in full, and one line on the angle.
 - Small wording changes: apply them directly. A new angle or CTA: update the brief and re-run.
-- Save the writer + spintax output with `save_campaign_sequence` as returned (delays 0 / 3 / 4 days). If you save a sequence you edited by hand, keep every step's full `variants` array: a step saved without variants keeps only one variant and deletes the rest.
+- Save the writer's output with `save_campaign_sequence` as returned (delays 0 / 3 / 4 days). If you save a sequence you edited by hand, keep every step's full `variants` array: a step saved without variants keeps only one variant and deletes the rest.
 - `save_campaign_sequence` replaces the WHOLE sequence. On an existing campaign, `get_campaign_sequence` first and keep anything the user wants kept.
-- After every save, `get_campaign_sequence` and check: 3 steps, 4/2/2 variants, a subject on step 1, spintax braces and merge variables intact. If anything is missing, save the same content again. Keep the final copy in the chat so it can be restored ("the copy deleted itself" happens).
+- After every save, `get_campaign_sequence` and check: 3 steps, 4/2/2 variants, a subject on step 1, merge variables intact. If anything is missing, save the same content again. Keep the final copy in the chat so it can be restored ("the copy deleted itself" happens).
 - Leave `variant_distribution` as `manual_equal` for a fresh test. If you ever use `ai_equal`, set `winning_metric: positive_reply_rate` (the default picks winners on opens).
 - The in-app preview may show raw spintax. That's preview-only; sent emails resolve it.
 
@@ -119,7 +117,7 @@ How the writer fails, and the fix:
 ## 7. Existing copy and proven winners
 - Run the §4 checklist on what's live (`get_campaign_sequence`).
 - If a campaign has a proven winner (1+ positive per 1,000 leads after 3,000+ leads), keep its hook word for word. Brief the writer with that email as "Keep this hook, vary the opener and CTA", save to a `duplicate_campaign`, and leave the original running.
-- If it fails on variants, spintax or strategy, run the full writer flow and save it to a duplicate so the old results stay comparable.
+- If it fails on variants or strategy, run the full writer flow and save it to a duplicate so the old results stay comparable.
 
 ## 8. Questions users ask
 - "Why are these emails so short?" Short plain emails get more positive replies. If they insist on longer, test one longer variant as one of the 4.

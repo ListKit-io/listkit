@@ -53,8 +53,8 @@ Always convert to dates for the user.
 
 ## 5. Adding capacity
 - More volume = more Bundles (new domains), not more sends per inbox.
-- Pre-warmed: `get_domains(action=prewarmed_availability)` → `get_domains(action=prewarmed_pick)` → personas → confirm → `claim_prewarmed_domains`.
-- Branded: `get_domains(action=search_new)` → `draft_domain_order` (each domain needs exactly 2 senders with different usernames, Google provider) → confirm → `confirm_domain_order` → poll `get_domains(action=provisioning)`. It's usually live within 12 hours; tell the user up to 72h, then 14 days warmup. No progress after 24h = stuck: hand off.
+- Pre-warmed: `get_domains(action=prewarmed_availability)` → `get_domains(action=prewarmed_pick)` → personas → `claim_prewarmed_domains` (ListKit asks for the approval itself).
+- Branded: `get_domains(action=search_new)` → `draft_domain_order` (each domain needs exactly 2 senders with different usernames, Google provider) → `confirm_domain_order` (ListKit asks for the approval itself) → poll `get_domains(action=provisioning)`. It's usually live within 12 hours; tell the user up to 72h, then 14 days warmup. No progress after 24h = stuck: hand off.
 - These use the Bundle's domain allowance. If they need another Bundle, tell them to add it in Billing or talk to the ListKit team. Don't start a checkout.
 
 ## 6. Their own inboxes

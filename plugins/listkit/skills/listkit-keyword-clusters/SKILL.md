@@ -27,7 +27,7 @@ Follow **listkit-operator** rules. Keywords describe the market the user asked f
 ## 2. Prove it before ordering (free)
 - Search with the core and sub-category terms first, then add the tail only if the pool is under target (list-builder §6). `preview_search` after each change, and show the count with every suggestion.
 - `search_people` limit 25 and skim the sample. `get_search_analytics` on industry shows what the cluster actually pulled.
-- In ORDERS, industry plus keywords means a company must match BOTH. For a niche, order on keywords alone; for a clear industry, order on the industry alone (list-builder §3). `estimate_order` is the truth.
+- Industry plus keywords means a company must match BOTH, in search and in orders, so use keywords alone unless the user asked for an industry (list-builder §3). `estimate_order` is the truth.
 
 ## 3. Cut the noise (propose these, add on a yes)
 - **Vendor side vs operator side:** most clusters grow a tail that pulls companies selling TO the target (roofing software, spa booking platform, ATS software). Name that block and cut it if they want operators.
