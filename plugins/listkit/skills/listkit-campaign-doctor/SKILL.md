@@ -42,7 +42,7 @@ Positives are rare (about 1 per 1,000 leads), so small samples lie. At 1,000 lea
 | 2 | Enough volume? | Sending under ~50% of capacity, 1 small campaign | Starved machine | Hand off to **listkit-volume-engine**. More lists, more campaigns. |
 | 3 | Reply rate | Under 1% after 1,000+ leads | Deliverability | Check the variants (1 variant = sender bounce). Rebuild with 4/2/2 variants via the copywriter (the launch adds spintax), lower per-inbox daily limit if it was raised above 25, duplicate campaign with re-verified leads. If bounce is high on their own CSV, verify it. |
 | 4 | Positive rate | Replies 1%+ but under ~0.5 positives per 1,000 leads (after 3,000+ leads) | Offer or targeting | Read the replies (`get_inbox(action=threads)` for previews, or `get_inbox_thread_messages`, which marks a thread read): mostly "not interested" or unsubscribes = offer; "wrong person" = targeting. New angle, easier yes (free deliverable), tighter niche list. New campaign, not just a tweak. |
-| 5 | Booked rate | Positives exist but under 40% booked | Follow-up | Hand off to **listkit-reply-desk**. Speed to lead (under 5 min), two specific times, follow up every 1 to 2 days, multichannel. |
+| 5 | Booked rate | Positives exist but under 40% booked | Follow-up | Hand off to **listkit-reply-desk**. Speed to lead (under 5 min), two specific times, something useful in every follow-up until a yes or no, then a colleague at the same company if they go quiet. |
 | 6 | All healthy | Benchmarks met | Scale | Duplicate the winner, new lists, new ICPs. See **listkit-volume-engine**. |
 
 Bounce: if replies are healthy, don't chase bounce. If bounce is high AND replies are low, it's #3.

@@ -145,14 +145,14 @@ If inboxes are still warming, start it with the schedule set to the warmup end d
 - "40 to 60% of those should turn into booked calls if you reply fast."
 - "Replies show up 1 to 3 weeks after the first email. Positives are rare, so we judge a campaign after ~3,000 leads contacted and the account after ~10,000, not after day 3. You'll reach 3,000 around [date]."
 - "This works on volume and testing: keep 2 to 4 campaigns of 2,000+ leads live, and launch a new test every week."
-- "The goal for your first 3 weeks of sending is your first handful of interested replies, answered within minutes."
+- "The goal for your first 3 weeks of sending is your first handful of interested replies, answered fast."
 
 If the overview's `onboarding` (Step 1) shows the strategy call isn't done, give them the link before you finish and suggest a date. It's part of getting set up, not optional.
 
 Then book the review: offer a calendar reminder for a results check ~21 days after first send, the window that decides whether customers stay (use their calendar connector if they have one). That review should be with this same workflow: run **listkit-campaign-doctor**.
 
-## Step 8b. Set up the inbox routine
-Before replies start coming in, set up the inbox routine (**listkit-reply-desk** §1), which sends guarded replies and follow-ups in auto mode: booking link, what the call is, pricing they'll share, who takes calls, time zone. Every positive then gets a reply within the hour and gets followed up until it books, which is what decides the first 21 days.
+## Step 8b. Turn on the inbox autopilot
+Before replies start coming in, set up the inbox autopilot (**listkit-reply-desk** §1): booking link, what the call is, who takes calls, time zone, and the follow-up kit (case studies, free resources, the objections they hear most). The launch isn't finished until the instant reply test has passed or the hourly backup is running. Every positive then gets an answer (within minutes with instant replies, within the hour on the hourly backup, as a draft for their yes with auto mode off) and gets followed up until it books, which is what decides the first 21 days.
 
 ## Step 9. Queue campaign 2 before you leave
 
