@@ -87,7 +87,10 @@ Tell them in one line what will run and that they can pause it anytime.
 - **A full run also reads the leads who are waiting on a date or a handoff**, whose threads are already read: `get_inbox(action=threads)` with `category_ids_in` set to the ids of Nurture and Referral from `get_leads(action=categories)`, every page. The dates are in the threads: what the lead wrote and when you last wrote. Act on the ones that are due (§3, §5, §6) and leave the rest. Do the same for Meeting Booked with `replied_after` 30 days ago, only for the morning-of message (§7).
 - Only open a thread (`get_inbox_thread_messages`) when you're going to act on it or need its date. Open it with `mark_read=false`, so a reply you hold stays unread. Once it's handled, read it again with `mark_read=true`.
 - Before EVERY send (anti-double-send):
-  - Re-read the latest messages. For an answer: if the user, a teammate or another tool already replied after the prospect's latest inbound, don't send. For a due follow-up (§5): the latest message must be your side's own, sent long enough ago, with nothing newer from the lead.
+  - Re-read the latest messages. Who wrote last decides what you may send, and which guard you use on that message:
+    - **The lead wrote last:** send the answer, with `only_if_unanswered: true`.
+    - **The lead wrote last, but you were waiting for a date** (an out-of-office, or "try me in March" that got no answer): send nothing until the date has passed. Then send the due follow-up (§5) on that same message, with `only_if_unanswered: true`.
+    - **Your side wrote last** (you, the user, a teammate or another tool): the lead has been answered, so don't answer again. Send only what is due next, with `only_if_latest: true`: a follow-up (§5), the morning-of message or new times after a missed call (§7), or the answer you promised, if your keep-warm reply is still the last message (§3).
   - Leads on the manual-only list: never touch.
   - Check who you're writing to. You sent at least one message in the thread, every message you sent went to the lead's address, and the reply you're answering came from that address. If not (a forwarded thread, a colleague writing in), draft it and flag it.
 
@@ -110,12 +113,12 @@ Re-read the message body every time. Don't trust the ListKit category alone. Ask
 | Confirms a time | "Tuesday at 2 works" | Book it (§7) |
 | No | "not interested", "no thanks" | Set Not Interested. Stop writing to them and to any colleague you emailed (§6). No reply unless they asked something |
 | Remove me | "remove me", "unsubscribe", "stop emailing" | Remove them right away, no yes needed (Removals, below). No reply |
-| Auto | out-of-office, auto-ack, bounce, left company | Never a positive. No reply. Set Out Of Office or the closest category, but a lead who was already interested and is only away stays Interested (set it back if it changed), and you restart the day after their return date. An interested lead who left the company: set Referral. They, and any named replacement, go to §6 |
+| Auto | out-of-office, auto-ack, bounce, left company | Never a positive. No reply. Set Out Of Office or the closest category, but a lead who was already interested and is only away stays Interested (set it back if it changed), and you restart the day after their return date, or 7 days after the auto-reply if it names none (§5). An interested lead who left the company: set Referral. They, and any named replacement, go to §6 |
 
 **A question you can't answer from §1:** never guess at price, timelines, guarantees or what they can do. Do both, in the same run:
 1. Keep the lead warm: "I'd rather give you the exact answer than a rough one. Let me check and come back to you {today / tomorrow}."
 2. Put the exact question at the top of the report, with your best guess at the answer so the user can just say yes. Notify them right away if the tool can.
-Set Interested. No follow-ups go to that lead until the answer is sent.
+Set Interested. No follow-ups go to that lead until the answer is sent. Send the answer with `only_if_latest: true` on your keep-warm reply. If ListKit says it's too soon after that reply, tell the user, keep it as a draft at the top of the report, and send it once the wait is over.
 
 **Removals.** Only for a clear ask from the lead, only for the person who wrote it, one lead per call:
 1. Note the `from_email` of their latest reply first, since the delete can take the thread with it. Then `delete_leads` with that thread's `thread_id` and nothing else. ListKit checks that the lead's own latest reply asks for it, then takes them out of that campaign. If it refuses, stop here and don't try another way.
@@ -148,16 +151,16 @@ Does {tomorrow at 1 PM} or {Thursday at 10 AM} {their time zone} work? Or grab a
 - **Never invent** pricing, results, guarantees, client names, or a reason to rush ("last spot", "final day").
 - **Never write:** "circling back", "just following up", "just bumping this", "checking in", "did you see my last email", "great question", "totally get it", "quick overview", "practical next step", "walkthrough", "choose a time here", or formal "Hi ... Best,".
 - If someone else takes the call, say so: "You'll be on with {name}, I've filled them in."
-- No attachments. Keep `add_signature` true and don't type a signature. Send with `reply_to_inbox_thread` as a guarded reply (`only_if_unanswered: true`, or `only_if_latest: true` for a follow-up after your own message), using the latest message's `message_id` and its `stats_id` as `email_stats_id`, one idempotency key per reply (`reply-` plus the first 140 characters of the `message_id`). Pass `cc: []` so it goes to the lead alone, unless the user named an address to copy. Each inbox message says whether the lead or the user sent it: use that for the anti-double-send check.
+- No attachments. Keep `add_signature` true and don't type a signature. Send with `reply_to_inbox_thread` as a guarded reply (`only_if_unanswered: true` when the lead's message is the last one, `only_if_latest: true` when your side's is, §2b), using the latest message's `message_id` and its `stats_id` as `email_stats_id`, one idempotency key per reply (`reply-` plus the first 140 characters of the `message_id`). Pass `cc: []` so it goes to the lead alone, unless the user named an address to copy. Each inbox message says whether the lead or the user sent it: use that for the anti-double-send check.
 - If ListKit refuses because someone already answered, leave it. On an upstream error, retry once with the same key, then re-read the thread to confirm one reply exists.
 
 ## 5. Follow up until a clear yes or no
 Silence is not a no. People are busy and forget strangers. An interested lead leaves this list three ways only: booked, a clear no, or a removal.
 
-**Eligible (hard rule):** only when a real person showed genuine interest in the thread. Skip when the latest inbound is an out-of-office (until the day after the return date it names; then a lead who was interested before it is due), auto-acknowledgement, left-company notice, bounce, dead mailbox, verification gate, hard no, unsubscribe or reverse pitch, even if tagged Interested. Skip manual-only leads, leads already booked, anything on hold, and anyone waiting on the user's answer. If unsure, skip. Log every skip with the reason.
+**Eligible (hard rule):** only when a real person showed genuine interest in the thread, or named a month or date to come back. Skip when the latest inbound is an out-of-office whose wait isn't over (table below), auto-acknowledgement, left-company notice, bounce, dead mailbox, verification gate, hard no, unsubscribe or reverse pitch, even if tagged Interested. Skip manual-only leads, leads already booked, anything on hold, and anyone waiting on the user's answer. If unsure, skip. Log every skip with the reason.
 
 ### When
-Work it out from the thread. Count the user's messages since the lead last wrote.
+Work it out from the thread. Count the user's messages since the lead last wrote. An out-of-office isn't the lead writing, so it never restarts the count.
 
 | Messages since they last wrote | Wait after the last one | Lands on about |
 |---|---|---|
@@ -167,7 +170,8 @@ Work it out from the thread. Count the user's messages since the lead last wrote
 | 4 | Email a colleague on day 9 (§6), then 6 days | Day 12 |
 | 5 | 3 days | Day 15 |
 | 6 or more | 5 to 7 days, no end date | Every week |
-| They named a month or date (Nurture) | Nothing until then, then start at the top | |
+| They named a month or date (Nurture) | Nothing until then. One follow-up on that date, then start at the top | |
+| Out-of-office after they showed interest | Nothing until the day after their return date (none named: 7 days after the auto-reply). One follow-up that day, then carry on with the count | |
 
 - Weekdays only, in the lead's working hours. A due date on a weekend moves to Monday. First answers still go out 24/7.
 - One follow-up per lead per day. When the lead writes back, the count starts over.
@@ -296,7 +300,7 @@ Is this yours, or is there someone better?
 ```
 - **Keep it true.** Only say there was interest if the lead really wrote that. Never quote the lead's email or share anything else they told you.
 - **When the colleague answers,** it's a new hot reply: answer in under 5 minutes (§4), and mention the first lead by name. Find that lead's thread by the full name in the email you sent the colleague, at the same company and for the same client.
-- **When the lead comes back,** take the colleague out of the Colleague intros campaign the same run. Find them the same way: that campaign's leads, the company's domain, then the lead's full name in the email you sent.
+- **When the lead comes back,** take the colleague out of the Colleague intros campaign the same run. Find them the same way: that campaign's leads, the company's domain, then the lead's full name in the email you sent. If no email has gone out to that colleague yet, there's nothing to read: take them out when the lead who came back is the only one at that company you've been talking with, for that client. If there's another, change nothing and flag both at the top of the report.
 - **If you can't tell which lead a colleague belongs to,** answer the person who wrote, without naming the other one. Change nothing for the other person, and flag both. If the one who wrote said no or asked to be removed, send nothing to anyone at that company until the user answers.
 - **A clear no from either one stops both,** and any other colleague. Set Not Interested. Never go around a no.
 - Follow-ups to the lead keep going on schedule while this runs.
